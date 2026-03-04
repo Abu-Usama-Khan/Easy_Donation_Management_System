@@ -1,0 +1,107 @@
+//Creation queries for DB and tables.
+
+create database donation_management_app;
+use donation_management_app;
+
+create table users (
+id bigint auto_increment primary key,
+name varchar(50) not null,
+email varchar(100) not null unique,
+role varchar(20) not null,
+password varchar(255) not null,
+created_at timestamp default current_timestamp
+);
+
+create table causes (
+id bigint auto_increment primary key,
+created_by bigint not null,
+title varchar(100) not null,
+description varchar(255) not null,
+created_at timestamp default current_timestamp,
+foreign key (created_by) references users(id)
+);
+
+create table user_account_details (
+id bigint auto_increment primary key,
+user_id bigint not null,
+stripe_customer_id VARCHAR(100),
+stripe_payment_method_id VARCHAR(100),
+last4_digits VARCHAR(4),
+brand VARCHAR(50),
+created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+FOREIGN KEY (user_id) REFERENCES users(id)
+);
+
+create table cause_account_details (
+id bigint auto_increment primary key,
+cause_id bigint not null,
+stripe_account_id VARCHAR(100) NOT NULL,
+payout_enabled BOOLEAN DEFAULT FALSE,
+currency VARCHAR(10) DEFAULT 'usd',
+country VARCHAR(50) not null,
+created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+FOREIGN KEY (cause_id) REFERENCES causes(id)
+);
+
+create table donation_details (
+id bigint,
+donor_id BIGINT NOT NULL,
+cause_id BIGINT NOT NULL,
+from_account_id BIGINT,
+to_account_id BIGINT,
+amount DECIMAL(10, 2) NOT NULL,
+currency VARCHAR(10) DEFAULT 'usd',
+stripe_payment_intent_id VARCHAR(100),
+stripe_charge_id VARCHAR(100),
+payment_status VARCHAR(30) DEFAULT 'PENDING',
+receipt_url VARCHAR(255),
+created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+FOREIGN KEY (donor_id) REFERENCES users(id),
+FOREIGN KEY (cause_id) REFERENCES causes(id),
+FOREIGN KEY (from_account_id) REFERENCES user_account_details(id),
+FOREIGN KEY (to_account_id) REFERENCES cause_account_details(id)
+);
+
+// These queries made refential integrity to cause table as set null on deletion of fk entity.
+
+ALTER TABLE causes 
+    MODIFY created_by BIGINT NULL;
+
+ALTER TABLE causes
+    DROP FOREIGN KEY causes_ibfk_1;
+
+ALTER TABLE causes
+    ADD CONSTRAINT fk_causes_created_by
+    FOREIGN KEY (created_by)
+    REFERENCES users(id)
+    ON DELETE SET NULL;
+
+
+// These queries made refential integrity to user_account_details table as cascade on deletion of fk entity.
+
+ALTER TABLE user_account_details
+    DROP FOREIGN KEY user_account_details_ibfk_1;
+
+ALTER TABLE user_account_details
+    ADD CONSTRAINT fk_user_account_details_user_id
+    FOREIGN KEY (user_id)
+    REFERENCES users(id)
+    ON DELETE cascade;
+    
+// These queries made refential integrity to cause_account_details table as cascade on deletion of fk entity.
+
+ALTER TABLE cause_account_details
+DROP FOREIGN KEY cause_account_details_ibfk_1;
+
+ALTER TABLE cause_account_details
+    ADD CONSTRAINT fk_cause_account_details_cause_id
+    FOREIGN KEY (cause_id)
+    REFERENCES causes(id)
+    ON DELETE cascade;
+
+// PK added to donation_details table (forgotten before)
+
+ALTER TABLE donation_details
+MODIFY id BIGINT NOT NULL AUTO_INCREMENT,
+ADD PRIMARY KEY (id);
